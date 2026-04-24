@@ -1,0 +1,27 @@
+# dns-manager default configuration
+
+http:
+  host: "0.0.0.0"
+  port: 8080
+  read_timeout: 15s
+  write_timeout: 30s
+  idle_timeout: 60s
+
+database:
+  path: "./data/dns-manager.db"
+
+bind9:
+  binary_path: "/usr/sbin/named"
+  config_path: "/etc/named/named.conf"
+  zone_dir: "/etc/named/zones"
+  rndc_path: "/usr/sbin/rndc"
+  rndc_config_path: "/etc/named/rndc.conf"
+  check_conf_path: "/usr/sbin/named-checkconf"
+  check_zone_path: "/usr/sbin/named-checkzone"
+
+log:
+  level: "info"
+  format: "json"
+
+auth:
+  enabled: false

@@ -1,0 +1,45 @@
+services:
+  bind9:
+    image: internetsystemsconsortium/bind9:9.20
+    container_name: dns-bind9
+    ports:
+      - "53:53/udp"
+      - "53:53/tcp"
+    volumes:
+      - ./data/bind-config:/etc/bind
+      - ./data/bind-zones:/var/cache/bind/zones
+    environment:
+      - TZ=UTC
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "rndc", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  dns-manager:
+    build: .
+    container_name: dns-api
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data/dns-manager:/data
+      - ./data/bind-config:/etc/bind:ro
+      - ./data/bind-zones:/etc/bind/zones
+    environment:
+      - DB_PATH=/data/dns-manager.db
+      - BIND9_CONFIG_PATH=/etc/bind/named.conf
+      - BIND9_ZONE_DIR=/etc/bind/zones
+      - BIND9_RNDC_PATH=/usr/sbin/rndc
+      - BIND9_RNDC_CONFIG=/etc/bind/rndc.conf
+      - BIND9_RNDC_SERVER=bind9
+      - BIND9_NAMED_CHECKCONF=/usr/sbin/named-checkconf
+      - BIND9_NAMED_CHECKZONE=/usr/sbin/named-checkzone
+      - LOG_LEVEL=info
+      - LOG_FORMAT=text
+      - CORS_ORIGINS=*
+      - AUTH_ENABLED=false
+    depends_on:
+      bind9:
+        condition: service_healthy
+    restart: unless-stopped

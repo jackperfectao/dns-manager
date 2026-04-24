@@ -1,0 +1,632 @@
+openapi: "3.0.3"
+info:
+  title: DNS Manager API
+  description: REST API for managing BIND9 multi-view DNS configuration including views, zones, and resource records.
+  version: "1.0.0"
+  contact:
+    name: DNS Manager Team
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  time:
+                    type: string
+                    format: date-time
+
+  /views:
+    get:
+      summary: List all views
+      tags: [Views]
+      responses:
+        "200":
+          description: List of views
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/View"
+    post:
+      summary: Create a new view
+      tags: [Views]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateViewRequest"
+      responses:
+        "201":
+          description: View created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/View"
+        "400":
+          description: Invalid request
+        "409":
+          description: View name already exists
+
+  /views/{view_id}:
+    get:
+      summary: Get view by ID
+      tags: [Views]
+      parameters:
+        - name: view_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: View details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/View"
+        "404":
+          description: View not found
+    put:
+      summary: Update a view
+      tags: [Views]
+      parameters:
+        - name: view_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateViewRequest"
+      responses:
+        "200":
+          description: View updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/View"
+        "404":
+          description: View not found
+    delete:
+      summary: Delete a view and all its zones
+      tags: [Views]
+      parameters:
+        - name: view_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: View deleted
+        "404":
+          description: View not found
+
+  /views/{view_id}/zones:
+    get:
+      summary: List zones in a view
+      tags: [Zones]
+      parameters:
+        - name: view_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: List of zones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Zone"
+    post:
+      summary: Create a zone in a view
+      tags: [Zones]
+      parameters:
+        - name: view_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateZoneRequest"
+      responses:
+        "201":
+          description: Zone created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Zone"
+
+  /views/{view_id}/zones/{zone_id}:
+    get:
+      summary: Get zone by ID
+      tags: [Zones]
+      parameters:
+        - name: view_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: zone_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Zone details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Zone"
+    put:
+      summary: Update zone properties
+      tags: [Zones]
+      parameters:
+        - name: view_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: zone_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateZoneRequest"
+      responses:
+        "200":
+          description: Zone updated
+    delete:
+      summary: Delete a zone
+      tags: [Zones]
+      parameters:
+        - name: view_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: zone_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Zone deleted
+
+  /views/{view_id}/zones/{zone_id}/records:
+    get:
+      summary: List all records in a zone
+      tags: [Records]
+      parameters:
+        - name: view_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: zone_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [A, AAAA, CNAME, MX, TXT, NS, SRV, PTR, SOA]
+          description: Filter by record type
+      responses:
+        "200":
+          description: List of records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Record"
+    post:
+      summary: Create a DNS record
+      tags: [Records]
+      parameters:
+        - name: view_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: zone_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRecordRequest"
+      responses:
+        "201":
+          description: Record created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Record"
+
+  /views/{view_id}/zones/{zone_id}/records/{record_id}:
+    get:
+      summary: Get a single record
+      tags: [Records]
+      parameters:
+        - name: view_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: zone_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: record_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Record details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Record"
+    put:
+      summary: Update a record
+      tags: [Records]
+      parameters:
+        - name: view_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: zone_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: record_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRecordRequest"
+      responses:
+        "200":
+          description: Record updated
+    delete:
+      summary: Delete a record
+      tags: [Records]
+      parameters:
+        - name: view_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: zone_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: record_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Record deleted
+
+  /admin/reload:
+    post:
+      summary: Force BIND9 reload
+      tags: [Admin]
+      responses:
+        "200":
+          description: Reload triggered
+
+  /admin/status:
+    get:
+      summary: Get BIND9 status
+      tags: [Admin]
+      responses:
+        "200":
+          description: BIND9 status information
+
+components:
+  schemas:
+    View:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: internal
+        match_clients:
+          type: string
+          example: 10.0.0.0/8;172.16.0.0/12;192.168.0.0/16
+        recursion:
+          type: boolean
+          default: false
+        allow_transfer:
+          type: string
+          default: none
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required: [id, name, match_clients]
+
+    CreateViewRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 63
+          example: internal
+        match_clients:
+          type: string
+          description: ACL expression or semicolon-separated CIDR list
+          example: "10.0.0.0/8;192.168.0.0/16"
+        recursion:
+          type: boolean
+          default: false
+        allow_transfer:
+          type: string
+          default: none
+      required: [name, match_clients]
+
+    UpdateViewRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 63
+        match_clients:
+          type: string
+        recursion:
+          type: boolean
+        allow_transfer:
+          type: string
+
+    Zone:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        view_id:
+          type: string
+          format: uuid
+        view_name:
+          type: string
+        name:
+          type: string
+          example: example.com
+        type:
+          type: string
+          enum: [master, slave, hint, forward]
+          default: master
+        file_path:
+          type: string
+        allow_update:
+          type: string
+          default: none
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required: [id, view_id, name]
+
+    CreateZoneRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: example.com
+        type:
+          type: string
+          enum: [master, slave, hint, forward]
+          default: master
+        allow_update:
+          type: string
+          default: none
+        soa_params:
+          $ref: "#/components/schemas/SOAParams"
+      required: [name]
+
+    UpdateZoneRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [master, slave, hint, forward]
+        allow_update:
+          type: string
+
+    Record:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        zone_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: www
+        type:
+          type: string
+          enum: [A, AAAA, CNAME, MX, TXT, NS, SRV, PTR, SOA]
+        ttl:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          default: 3600
+        priority:
+          type: integer
+          description: For MX and SRV records
+        weight:
+          type: integer
+          description: For SRV records
+        port:
+          type: integer
+          description: For SRV records
+        target:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required: [id, zone_id, name, type, target]
+
+    CreateRecordRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: www
+        type:
+          type: string
+          enum: [A, AAAA, CNAME, MX, TXT, NS, SRV, PTR]
+        ttl:
+          type: integer
+          default: 3600
+          minimum: 1
+        priority:
+          type: integer
+          description: Required for MX and SRV
+        weight:
+          type: integer
+          description: Required for SRV
+        port:
+          type: integer
+          description: Required for SRV
+        target:
+          type: string
+      required: [name, type, target]
+
+    UpdateRecordRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [A, AAAA, CNAME, MX, TXT, NS, SRV, PTR]
+        ttl:
+          type: integer
+          minimum: 1
+        priority:
+          type: integer
+        weight:
+          type: integer
+        port:
+          type: integer
+        target:
+          type: string
+
+    SOAParams:
+      type: object
+      properties:
+        primary_ns:
+          type: string
+          default: ns1.
+        admin_email:
+          type: string
+          default: admin.
+        serial:
+          type: integer
+          default: 1
+        refresh:
+          type: integer
+          default: 3600
+        retry:
+          type: integer
+          default: 900
+        expire:
+          type: integer
+          default: 604800
+        minimum_ttl:
+          type: integer
+          default: 86400
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+
+  securitySchemes:
+    ApiKeyAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: API-Key
+
+security:
+  - ApiKeyAuth: []
